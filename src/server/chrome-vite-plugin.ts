@@ -1,12 +1,18 @@
+import { join, dirname } from "node:path";
 import { isIP } from "node:net";
 import { Buffer } from "node:buffer";
+import { createHash, timingSafeEqual } from "node:crypto";
 import type { IncomingMessage, ServerResponse } from "node:http";
 
 import type { Plugin } from "vite";
 
 import { ChromeControl } from "./chrome-control";
 import { AutomationEngine } from "./automation-engine";
+import { CustomerUpdateScheduler } from "./customer-update-schedule";
 import { CustomerBackupJob } from "./customer-backup";
+import { saveCustomerBackupToDrive } from "./customer-backup-drive";
+import { emailCustomerBackup } from "./customer-backup-gmail";
+import type { CustomerBackup } from "../types/customer-backup";
 import type { ChromeDropdownInspection, ChromeLaunchOptions } from "../types/chrome";
 import type { AppSettings, CustomerRecord, CustomerStatus } from "../types/customer";
 
@@ -133,16 +139,92 @@ function isAutomationStartRequest(
   );
 }
 
-function middleware(control: ChromeControl, engine: AutomationEngine, backup: CustomerBackupJob) {
+function middleware(
+  control: ChromeControl,
+  engine: AutomationEngine,
+  backup: CustomerBackupJob,
+  onScheduleError: () => void,
+) {
+  const scheduler = new CustomerUpdateScheduler(
+    join(dirname(control.backupCheckpointPath), "customer-update-schedule.json"),
+  );
   let connecting = false;
-  return async (request: Request, response: Response, next: Next) => {
+  const password = process.env["CUSTOMER_BACKUP_PASSWORD"];
+  const digest = (value: string) => createHash("sha256").update(value).digest();
+  const passwordDigest = password ? digest(encodeURIComponent(password)) : undefined;
+  const timer = setInterval(() => {
+    if (
+      connecting ||
+      backup.busy ||
+      ["running", "paused", "stopping"].includes(engine.getState().phase)
+    )
+      return;
+    connecting = true;
+    void scheduler
+      .runIfDue(backup)
+      .catch(onScheduleError)
+      .finally(() => {
+        connecting = false;
+      });
+  }, 15_000);
+  timer.unref();
+
+  const handle = async (request: Request, response: Response, next: Next) => {
     if (!isSameOriginLoopback(request)) {
       sendJson(response, 403, { error: "Chỉ cho phép yêu cầu cùng origin trên máy local." });
       return;
     }
 
     const path = new URL(request.url || "/", "http://localhost").pathname;
+    const provided = request.headers["x-customer-backup-password"];
+    const backupUnlocked =
+      passwordDigest !== undefined &&
+      typeof provided === "string" &&
+      timingSafeEqual(passwordDigest, digest(provided));
+    if (
+      !backupUnlocked &&
+      (path === "/backup/start" ||
+        path === "/backup/data" ||
+        (path === "/backup/status" && provided !== undefined))
+    ) {
+      sendJson(response, passwordDigest ? 403 : 503, {
+        error: passwordDigest
+          ? "Mật khẩu tính năng nâng cao không đúng."
+          : "Hãy cấu hình CUSTOMER_BACKUP_PASSWORD trước khi chạy ứng dụng local.",
+      });
+      return;
+    }
     try {
+      if (path === "/backup/schedule") {
+        if (request.method === "GET") {
+          sendJson(response, 200, await scheduler.status());
+          return;
+        }
+        if (request.method !== "POST" && request.method !== "DELETE") {
+          sendJson(response, 405, { error: "Phương thức yêu cầu không được hỗ trợ." });
+          return;
+        }
+        if (connecting) {
+          sendJson(response, 409, { error: "Dịch vụ đang bận. Hãy thử lại." });
+          return;
+        }
+        connecting = true;
+        try {
+          if (request.method === "DELETE") {
+            sendJson(response, 200, await scheduler.cancel());
+          } else {
+            const body = await readJson(request);
+            if (!isLaunchOptions(body)) {
+              sendJson(response, 400, { error: "Thiếu địa chỉ AppSheet." });
+              return;
+            }
+            sendJson(response, 200, await scheduler.create(body.targetUrl));
+          }
+        } finally {
+          connecting = false;
+        }
+        return;
+      }
       if (request.method === "GET" && path === "/status") {
         sendJson(response, 200, await control.status());
         return;
@@ -157,7 +239,7 @@ function middleware(control: ChromeControl, engine: AutomationEngine, backup: Cu
         return;
       }
       if (request.method === "GET" && path === "/backup/status") {
-        sendJson(response, 200, await backup.status());
+        sendJson(response, 200, await backup.status(!backupUnlocked));
         return;
       }
       if (request.method === "GET" && path === "/backup/data") {
@@ -170,7 +252,11 @@ function middleware(control: ChromeControl, engine: AutomationEngine, backup: Cu
       }
 
       if (path === "/backup/stop") {
-        sendJson(response, 200, await backup.stop());
+        sendJson(response, 200, await backup.stop(!backupUnlocked));
+        return;
+      }
+      if (path === "/backup/retry-delivery") {
+        sendJson(response, 200, await backup.retryDelivery());
         return;
       }
       if (
@@ -192,7 +278,7 @@ function middleware(control: ChromeControl, engine: AutomationEngine, backup: Cu
           const body = await readJson(request);
           if (path === "/backup/start" || path === "/backup/update") {
             if (!isLaunchOptions(body)) {
-              sendJson(response, 400, { error: "Thiếu link Báo cáo AppSheet." });
+              sendJson(response, 400, { error: "Thiếu địa chỉ AppSheet." });
               return;
             }
             sendJson(response, 200, await backup.start(body.targetUrl, path === "/backup/update"));
@@ -278,6 +364,7 @@ function middleware(control: ChromeControl, engine: AutomationEngine, backup: Cu
       });
     }
   };
+  return { handle, stopScheduleTimer: () => clearInterval(timer) };
 }
 
 export function chromeControlPlugin(): Plugin {
@@ -286,16 +373,57 @@ export function chromeControlPlugin(): Plugin {
     () => control.automationPage(),
     control.automationCheckpointPath,
   );
+  const driveFolder = process.env["CUSTOMER_BACKUP_DRIVE_FOLDER"];
+  const gmailPassword = process.env["CUSTOMER_BACKUP_GMAIL_APP_PASSWORD"];
+  async function deliverBackup(data: CustomerBackup): Promise<{
+    state: "sent" | "failed" | "unconfigured";
+    message: string;
+  }> {
+    if (gmailPassword) {
+      try {
+        await emailCustomerBackup(data, "hunganhlux@gmail.com", gmailPassword);
+        return { state: "sent", message: "Đã gửi Excel đến hunganhlux@gmail.com." };
+      } catch (error) {
+        return {
+          state: "failed",
+          message: error instanceof Error ? error.message : "Gmail chưa xác nhận gửi Excel.",
+        };
+      }
+    }
+    if (driveFolder) {
+      try {
+        const filename = await saveCustomerBackupToDrive(data, driveFolder);
+        return {
+          state: "sent",
+          message: `Đã lưu ${filename} vào thư mục đồng bộ Google Drive.`,
+        };
+      } catch {
+        return {
+          state: "failed",
+          message: "Chưa lưu được Excel vào thư mục Google Drive. Kiểm tra đường dẫn và quyền ghi.",
+        };
+      }
+    }
+    return { state: "unconfigured", message: "Chưa cấu hình gửi Excel tự động." };
+  }
   const backup = new CustomerBackupJob(
-    (url, timeout) => control.openBackupPage(url, timeout),
+    (url, timeout, updating) =>
+      updating
+        ? control.openCustomerUpdatePage(url, timeout)
+        : control.openBackupPage(url, timeout),
     control.backupCheckpointPath,
+    deliverBackup,
   );
   return {
     name: "auto-appsheet-local-chrome-control",
     apply: "serve",
     configureServer(server) {
-      server.middlewares.use("/__local/chrome", middleware(control, engine, backup));
+      const { handle, stopScheduleTimer } = middleware(control, engine, backup, () => {
+        server.config.logger.error("Không đọc hoặc lưu được lịch cập nhật khách hàng.");
+      });
+      server.middlewares.use("/__local/chrome", handle);
       server.httpServer?.once("close", () => {
+        stopScheduleTimer();
         void (async () => {
           await engine.stopAndWait();
           await backup.stopAndWait();

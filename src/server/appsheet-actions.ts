@@ -16,15 +16,19 @@ export function addCustomerButton(page: Page) {
   return titledButton.or(namedButton).or(navigationButton).filter({ visible: true });
 }
 
-export async function revealAddCustomerButton(page: Page, timeout: number): Promise<void> {
-  const action = addCustomerButton(page);
-  if ((await action.count()) !== 0) return;
-
-  const menu = page
+export function appSheetMenuButton(page: Page) {
+  return page
     .getByRole("button", {
       name: /^(?:menu|navigation menu|open (?:navigation )?menu|mở menu|trình đơn|mở trình đơn)$/iu,
     })
     .filter({ visible: true });
+}
+
+export async function revealAddCustomerButton(page: Page, timeout: number): Promise<void> {
+  const action = addCustomerButton(page);
+  if ((await action.count()) !== 0) return;
+
+  const menu = appSheetMenuButton(page);
   if ((await menu.count()) !== 1) return;
   await menu.click({ timeout });
   await action.waitFor({ state: "visible", timeout });

@@ -24,11 +24,20 @@ export type BackupStatus = {
   message: string;
   updating?: boolean;
   updated?: number;
+  progressPercent?: number;
   updateIssues?: number;
+  delivery?: "sending" | "sent" | "failed" | "unconfigured";
+  deliveryMessage?: string;
 };
 
 export type CustomerBackup = {
   customers: BackupCustomer[];
   issues: Array<{ code: string; reason: string }>;
   status: BackupStatus;
+};
+
+export type CustomerUpdateSchedule = {
+  dueAt: number;
+  phase: "scheduled" | "running" | "completed" | "failed" | "cancelled";
+  message: string;
 };

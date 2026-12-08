@@ -2,7 +2,6 @@ import { useEffect, useMemo, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import {
   AlertTriangle,
-  ArrowRight,
   CheckCircle2,
   Clock3,
   FileSpreadsheet,
@@ -193,16 +192,10 @@ export function OverviewPage() {
 
   return (
     <AppShell>
-      <div className="space-y-7">
-        <section className="flex flex-col justify-between gap-5 lg:flex-row lg:items-end">
+      <div className="space-y-4">
+        <section className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
           <div>
-            <p className="text-xs font-semibold uppercase text-brand">
-              VINFAST DL · VẬN HÀNH NỘI BỘ
-            </p>
-            <h1 className="mt-2 text-3xl font-bold">Tổng quan</h1>
-            <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
-              Theo dõi dữ liệu khách hàng và trạng thái phiên nhập liệu Excel.
-            </p>
+            <h1 className="text-2xl font-semibold tracking-tight">Tổng quan</h1>
           </div>
           <div className="flex flex-wrap gap-2">
             <Button asChild variant="outline">
@@ -292,11 +285,10 @@ export function OverviewPage() {
                 "Chrome, AppSheet và thao tác mở form đã sẵn sàng."
               ) : chromeStatus.appSheetAuthState === "login-required" ? (
                 <Link to="/settings" className="underline">
-                  Phiên AppSheet đã yêu cầu đăng nhập lại. Mở Cài đặt để đăng nhập bằng Chrome
-                  thường.
+                  Đăng nhập lại AppSheet trong Cài đặt.
                 </Link>
               ) : chromeStatus.profileInUse ? (
-                "Chrome đăng nhập vẫn đang chạy. Hãy thoát Chrome dùng để đăng nhập (⌘Q trên macOS), rồi bấm Chạy."
+                "Thoát Chrome dùng để đăng nhập, rồi bấm Chạy."
               ) : chromeStatus.customerFormOpen ? (
                 "Hãy đóng form khách hàng trong AppSheet, rồi bấm Chạy."
               ) : chromeStatus.connected ? (
@@ -315,6 +307,114 @@ export function OverviewPage() {
               </p>
             ) : (
               <p className="text-muted-foreground">{pendingCount} dòng chờ xử lý</p>
+            )}
+          </div>
+        </section>
+
+        <section className="grid gap-3 lg:grid-cols-[minmax(0,2fr)_minmax(240px,1fr)]">
+          <div className="rounded-lg border border-border bg-card p-4">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <h2 className="text-base font-semibold">Tiến độ xử lý</h2>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  {fileName || "Chưa có tệp trong phiên làm việc"}
+                </p>
+              </div>
+              <span
+                className={`inline-flex items-center gap-2 rounded-md border px-2.5 py-1 text-xs font-medium ${
+                  chromeStatus.connected
+                    ? "border-success/25 bg-success/10 text-success"
+                    : "border-warning/25 bg-warning/10 text-warning"
+                }`}
+              >
+                <span
+                  className={`size-1.5 rounded-full ${chromeStatus.connected ? "bg-success" : "bg-warning"}`}
+                />
+                {chromeStatus.connected
+                  ? "Chrome đã kết nối"
+                  : chromeStatus.profileInUse
+                    ? "Profile Chrome đang bận"
+                    : "Chưa kết nối"}
+              </span>
+            </div>
+            <div className="mt-4 flex items-end justify-between gap-3">
+              <div>
+                <p className="text-3xl font-semibold tabular-nums">{Math.round(progressValue)}%</p>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  {automation.message || "Automation chưa chạy"}
+                </p>
+              </div>
+              <p className="text-right text-sm text-muted-foreground">
+                {automation.processed} / {automation.total || pendingCount} đã xử lý
+              </p>
+            </div>
+            <Progress aria-label="Tiến độ automation" className="mt-4" value={progressValue} />
+            {automation.currentRecordId && (
+              <p className="mt-3 text-sm text-info" aria-live="polite">
+                Đang xử lý: {currentRecord?.name || `Dòng ${currentRecord?.sourceRow ?? ""}`}
+              </p>
+            )}
+            <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
+              <span>Thành công {runSuccess}</span>
+              <span>Trùng {runDuplicates}</span>
+              <span>Bỏ qua {runSkipped}</span>
+              <span>Thất bại {runFailures}</span>
+              <span>Chưa xác định {runUnknown}</span>
+            </div>
+            <p className="mt-3 border-t border-border pt-3 text-xs text-muted-foreground">
+              Phiên gần nhất: {formatTime(lastImportAt)}
+            </p>
+          </div>
+
+          <div className="rounded-lg border border-border bg-card p-4">
+            <div className="flex items-center justify-between gap-3">
+              <div>
+                <h2 className="text-base font-semibold">Kết nối</h2>
+              </div>
+              <Radio aria-hidden="true" className="size-5 text-muted-foreground" />
+            </div>
+            <div className="mt-2 divide-y divide-border">
+              <div className="flex items-center justify-between gap-3 py-2">
+                <span className="text-sm">Trình duyệt Chrome</span>
+                <span
+                  className={
+                    chromeStatus.connected
+                      ? "text-xs font-medium text-success"
+                      : "text-xs text-muted-foreground"
+                  }
+                >
+                  {chromeStatus.connected
+                    ? "Playwright đang điều khiển"
+                    : chromeStatus.profileInUse
+                      ? "Đang dùng ngoài Playwright"
+                      : "Chưa kết nối"}
+                </span>
+              </div>
+              <div className="flex items-center justify-between gap-3 py-2">
+                <span className="text-sm">Website mục tiêu</span>
+                <span
+                  className={
+                    chromeStatus.targetLoaded
+                      ? "text-xs font-medium text-success"
+                      : "text-xs text-muted-foreground"
+                  }
+                >
+                  {chromeStatus.appSheetAuthState === "authenticated"
+                    ? "Đã nhận diện AppSheet"
+                    : chromeStatus.appSheetAuthState === "login-required"
+                      ? "Cần đăng nhập"
+                      : chromeStatus.targetLoaded
+                        ? chromeStatus.appSurfaceDetected
+                          ? "AppSheet UI hoạt động · chưa xác nhận danh tính"
+                          : "Đã tải · chưa xác nhận đăng nhập"
+                        : "Chưa xác nhận"}
+                </span>
+              </div>
+            </div>
+            {(chromeStatusError || chromeStatus.pageDiagnosticError) && (
+              <p className="mt-2 rounded-md bg-muted px-3 py-2 text-xs text-muted-foreground">
+                {chromeStatusError || chromeStatus.pageDiagnosticError}
+              </p>
             )}
           </div>
         </section>
@@ -341,10 +441,10 @@ export function OverviewPage() {
                   <p className="text-sm text-muted-foreground">{item.title}</p>
                   <Icon aria-hidden="true" className={`size-[18px] ${item.tone}`} />
                 </div>
-                <p className="mt-4 text-3xl font-semibold tabular-nums">
+                <p className="mt-2 text-2xl font-semibold tabular-nums">
                   {item.value.toLocaleString("vi-VN")}
                 </p>
-                <div className="mt-3 flex flex-wrap items-center gap-2">
+                <div className="mt-2 flex flex-wrap items-center gap-2">
                   {item.status && <StatusTag status={item.status} />}
                   <Button
                     disabled={item.value === 0}
@@ -380,147 +480,11 @@ export function OverviewPage() {
           })}
         </section>
 
-        <section className="grid gap-5 xl:grid-cols-[minmax(0,1.35fr)_minmax(320px,0.65fr)]">
-          <div className="rounded-lg border border-border bg-card p-5 md:p-6">
-            <div className="flex flex-wrap items-start justify-between gap-3">
-              <div>
-                <h2 className="text-base font-semibold">Tiến độ xử lý</h2>
-                <p className="mt-1 text-sm text-muted-foreground">
-                  {fileName || "Chưa có tệp trong phiên làm việc"}
-                </p>
-              </div>
-              <span
-                className={`inline-flex items-center gap-2 rounded-md border px-2.5 py-1 text-xs font-medium ${
-                  chromeStatus.connected
-                    ? "border-success/25 bg-success/10 text-success"
-                    : "border-warning/25 bg-warning/10 text-warning"
-                }`}
-              >
-                <span
-                  className={`size-1.5 rounded-full ${chromeStatus.connected ? "bg-success" : "bg-warning"}`}
-                />
-                {chromeStatus.connected
-                  ? "Chrome đã kết nối"
-                  : chromeStatus.profileInUse
-                    ? "Profile Chrome đang bận"
-                    : "Chưa kết nối"}
-              </span>
-            </div>
-            <div className="mt-7 flex items-end justify-between gap-3">
-              <div>
-                <p className="text-3xl font-semibold tabular-nums">{Math.round(progressValue)}%</p>
-                <p className="mt-1 text-xs text-muted-foreground">
-                  {automation.message || "Automation chưa chạy"}
-                </p>
-              </div>
-              <p className="text-right text-sm text-muted-foreground">
-                {automation.processed} / {automation.total || pendingCount} đã xử lý
-              </p>
-            </div>
-            <Progress aria-label="Tiến độ automation" className="mt-4" value={progressValue} />
-            {automation.currentRecordId && (
-              <p className="mt-3 text-sm text-info" aria-live="polite">
-                Đang xử lý: {currentRecord?.name || `Dòng ${currentRecord?.sourceRow ?? ""}`}
-              </p>
-            )}
-            <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
-              <span>Thành công {runSuccess}</span>
-              <span>Trùng {runDuplicates}</span>
-              <span>Bỏ qua {runSkipped}</span>
-              <span>Thất bại {runFailures}</span>
-              <span>Chưa xác định {runUnknown}</span>
-            </div>
-            <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-border pt-4 text-xs text-muted-foreground">
-              <span>Phiên gần nhất: {formatTime(lastImportAt)}</span>
-              <span>
-                {chromeStatus.connected
-                  ? chromeStatus.targetLoaded
-                    ? chromeStatus.appSheetAuthState === "authenticated"
-                      ? "Đã nhận diện giao diện AppSheet"
-                      : chromeStatus.appSheetAuthState === "login-required"
-                        ? "AppSheet yêu cầu đăng nhập"
-                        : chromeStatus.appSurfaceDetected
-                          ? "AppSheet UI hoạt động; danh tính đăng nhập chưa xác nhận"
-                          : "Website đã tải; chưa nhận diện trạng thái đăng nhập"
-                    : "Chrome mở; website mục tiêu chưa được xác nhận"
-                  : chromeStatus.profileInUse
-                    ? "Profile đang dùng ngoài Playwright"
-                    : "Chrome chưa kết nối"}
-              </span>
-            </div>
-          </div>
-
-          <div className="rounded-lg border border-border bg-card p-5 md:p-6">
-            <div className="flex items-center justify-between gap-3">
-              <div>
-                <h2 className="text-base font-semibold">Kết nối</h2>
-                <p className="mt-1 text-sm text-muted-foreground">Trạng thái tích hợp hiện tại</p>
-              </div>
-              <Radio aria-hidden="true" className="size-5 text-muted-foreground" />
-            </div>
-            <div className="mt-5 divide-y divide-border">
-              <div className="flex items-center justify-between gap-3 py-3">
-                <span className="text-sm">Trình duyệt Chrome</span>
-                <span
-                  className={
-                    chromeStatus.connected
-                      ? "text-xs font-medium text-success"
-                      : "text-xs text-muted-foreground"
-                  }
-                >
-                  {chromeStatus.connected
-                    ? "Playwright đang điều khiển"
-                    : chromeStatus.profileInUse
-                      ? "Đang dùng ngoài Playwright"
-                      : "Chưa kết nối"}
-                </span>
-              </div>
-              <div className="flex items-center justify-between gap-3 py-3">
-                <span className="text-sm">Website mục tiêu</span>
-                <span
-                  className={
-                    chromeStatus.targetLoaded
-                      ? "text-xs font-medium text-success"
-                      : "text-xs text-muted-foreground"
-                  }
-                >
-                  {chromeStatus.appSheetAuthState === "authenticated"
-                    ? "Đã nhận diện AppSheet"
-                    : chromeStatus.appSheetAuthState === "login-required"
-                      ? "Cần đăng nhập"
-                      : chromeStatus.targetLoaded
-                        ? chromeStatus.appSurfaceDetected
-                          ? "AppSheet UI hoạt động · chưa xác nhận danh tính"
-                          : "Đã tải · chưa xác nhận đăng nhập"
-                        : "Chưa xác nhận"}
-                </span>
-              </div>
-            </div>
-            <p className="mt-3 rounded-md bg-muted px-3 py-2.5 text-xs leading-5 text-muted-foreground">
-              {chromeStatusError ||
-                chromeStatus.pageDiagnosticError ||
-                (chromeStatus.appSheetAuthState === "authenticated"
-                  ? "Đã nhận diện giao diện AppSheet."
-                  : chromeStatus.appSheetAuthState === "login-required"
-                    ? "Vào Cài đặt, chọn Đăng nhập bằng Chrome rồi kiểm tra phiên AppSheet."
-                    : chromeStatus.appSurfaceDetected
-                      ? "DOM có giao diện AppSheet. Xác nhận đăng nhập thủ công ở mục Tiến độ xử lý trước khi chạy."
-                      : "Chrome connected, website loaded và đăng nhập là các trạng thái riêng. Xác nhận đúng ứng dụng và trạng thái đăng nhập thủ công trước khi chạy.")}
-            </p>
-          </div>
-        </section>
-
         <section className="rounded-lg border border-border bg-card">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-5 py-4">
             <div>
               <h2 className="text-base font-semibold">Hoạt động gần đây</h2>
-              <p className="mt-1 text-xs text-muted-foreground">Tối đa 6 bản ghi mới nhất</p>
             </div>
-            <Button asChild className="gap-2" size="sm" variant="ghost">
-              <Link to="/activity">
-                Xem nhật ký <ArrowRight aria-hidden="true" />
-              </Link>
-            </Button>
           </div>
           {activity.length ? (
             <div className="divide-y divide-border">
@@ -543,7 +507,7 @@ export function OverviewPage() {
               ))}
             </div>
           ) : (
-            <div className="px-5 py-10 text-center">
+            <div className="px-5 py-4">
               <p className="text-sm text-muted-foreground">Chưa có hoạt động nào được ghi nhận.</p>
               <Button asChild className="mt-3" size="sm" variant="link">
                 <Link to="/import">Chọn file Excel để bắt đầu</Link>

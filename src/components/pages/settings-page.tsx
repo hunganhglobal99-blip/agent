@@ -28,27 +28,9 @@ export function SettingsPage() {
     checkChrome,
     disconnectChrome,
   } = useWorkspace();
-  const chromeStatusMessage =
-    chromeActionMessage ||
-    chromeStatusError ||
-    chromeStatus.pageDiagnosticError ||
-    (chromeStatus.connected
-      ? chromeStatus.appSheetAuthState === "login-required"
-        ? "Hãy chọn Đăng nhập bằng Chrome để khôi phục phiên AppSheet."
-        : chromeStatus.appSheetAuthState === "authenticated"
-          ? "Đã nhận diện dấu hiệu giao diện AppSheet trong tab Playwright điều khiển."
-          : chromeStatus.appSurfaceDetected
-            ? "DOM có form khách hàng AppSheet; danh tính tài khoản chưa được xác nhận."
-            : chromeStatus.targetLoaded
-              ? "Website mục tiêu đã tải, nhưng chưa nhận diện được trạng thái AppSheet."
-              : "Chrome kết nối; website mục tiêu chưa tải hoặc đang ở tab khác."
-      : chromeStatus.available
-        ? chromeStatus.profileInUse
-          ? "Chrome đang dùng profile AUTO APPSHEET."
-          : chromeStatus.appSheetAuthState === "login-required"
-            ? "Chọn Đăng nhập bằng Chrome để khôi phục phiên AppSheet."
-            : "Chrome chưa được mở."
-        : "Mở ứng dụng qua địa chỉ localhost để kết nối AppSheet.");
+  const chromeFeedback = checkingSession
+    ? "Đang kiểm tra kết nối và quyền truy cập AppSheet…"
+    : chromeActionError || chromeActionMessage || chromeStatusError;
 
   return (
     <AppShell>
@@ -110,45 +92,21 @@ export function SettingsPage() {
             </Button>
           </div>
           <p className="px-5 pb-4 text-sm text-muted-foreground md:px-6">
-            Đăng nhập trong cửa sổ Chrome vừa mở, sau đó thoát Chrome (⌘Q trên macOS) và bấm Chạy
-            trên Tổng quan.
+            Đăng nhập trong cửa sổ Chrome vừa mở, sau đó thoát Chrome và bấm Chạy trên Tổng quan.
           </p>
-          <div
-            aria-live="polite"
-            className="border-t border-border px-5 py-3 text-sm text-muted-foreground md:px-6"
-            role={
-              !checkingSession && (chromeActionError || (!chromeActionMessage && chromeStatusError))
-                ? "alert"
-                : "status"
-            }
-          >
-            {checkingSession
-              ? "Đang kiểm tra kết nối và quyền truy cập AppSheet…"
-              : chromeActionError || chromeStatusMessage}
-          </div>
-          <dl className="grid gap-3 border-t border-border px-5 py-4 text-sm sm:grid-cols-2 md:px-6">
-            {[
-              [
-                "Chrome đã chạy",
-                chromeStatus.connected || chromeStatus.manualChromeRunning ? "Có" : "UNKNOWN",
-              ],
-              ["Kết nối với Chrome", chromeStatus.connected ? "Đã kết nối" : "Chưa kết nối"],
-              ["AppSheet đã mở", chromeStatus.targetLoaded ? "Đã mở" : "UNKNOWN"],
-              [
-                "Phiên đăng nhập",
-                chromeStatus.appSheetAuthState === "login-required" ? "Cần đăng nhập" : "UNKNOWN",
-              ],
-              [
-                "Quyền truy cập ứng dụng",
-                chromeStatus.appSheetAuthState === "authenticated" ? "Đã xác minh" : "UNKNOWN",
-              ],
-            ].map(([label, value]) => (
-              <div key={label}>
-                <dt className="font-medium">{label}</dt>
-                <dd className="mt-1 text-muted-foreground">{value}</dd>
-              </div>
-            ))}
-          </dl>
+          {chromeFeedback && (
+            <div
+              className="border-t border-border px-5 py-3 text-sm text-muted-foreground md:px-6"
+              role={
+                !checkingSession &&
+                (chromeActionError || (!chromeActionMessage && chromeStatusError))
+                  ? "alert"
+                  : "status"
+              }
+            >
+              {chromeFeedback}
+            </div>
+          )}
         </section>
 
         <section className="rounded-lg border border-border bg-card">

@@ -356,7 +356,7 @@ export class ChromeControl {
   private async ensureManagedContext(): Promise<BrowserContext> {
     if (!this.isConnected() || !this.context) {
       if (this.loginBrowser || (await this.isProfileLocked())) {
-        throw new Error("Hãy thoát Chrome dùng để đăng nhập (⌘Q trên macOS) rồi bấm Chạy lại.");
+        throw new Error("Hãy thoát Chrome dùng để đăng nhập rồi bấm Chạy lại.");
       }
       const executablePath = await resolveChromeExecutable();
       try {
@@ -398,6 +398,10 @@ export class ChromeControl {
       this.targetUrl = targetUrl;
     }
     return page;
+  }
+
+  async openCustomerUpdatePage(url: string, timeout: number): Promise<Page> {
+    return this.openManagedPage(url, timeout);
   }
 
   async openBackupPage(url: string, timeout: number): Promise<Page> {
@@ -461,7 +465,7 @@ export class ChromeControl {
     this.targetUrl = targetUrl;
     return {
       status: await this.status(),
-      message: "Hãy đăng nhập AppSheet, thoát Chrome (⌘Q trên macOS) rồi bấm Chạy trên Tổng quan.",
+      message: "Hãy đăng nhập AppSheet, thoát Chrome rồi bấm Chạy trên Tổng quan.",
     };
   }
 

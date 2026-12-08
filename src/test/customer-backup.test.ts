@@ -12,11 +12,13 @@ import { parseExcelFile } from "@/services/excel-service";
 
 describe("AppSheet customer backup", () => {
   it("opens the update form and prevents Save if the backup could not be recorded", async () => {
-    const update = { click: vi.fn() };
-    const save = { count: async () => 0, waitFor: vi.fn(), click: vi.fn() };
+    const update = { click: vi.fn(async () => undefined) };
+    const save = { count: async () => 0, waitFor: vi.fn(async () => undefined), click: vi.fn() };
     const page = {
+      locator: () => ({ and: vi.fn() }),
+      getByTitle: vi.fn(),
       getByRole: (_role: string, options: { name: string }) => ({
-        filter: () => (options.name === "Cập nhật" ? update : save),
+        or: () => ({ filter: () => (options.name === "Cập nhật" ? update : save) }),
       }),
     } as unknown as Page;
     const beforeSave = vi.fn(async () => {

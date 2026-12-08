@@ -1,12 +1,10 @@
 import { Link, useRouterState } from "@tanstack/react-router";
 import {
-  Activity,
   ClipboardList,
   FileSpreadsheet,
   LayoutDashboard,
   Menu,
   Settings2,
-  UsersRound,
   Wifi,
   WifiOff,
 } from "lucide-react";
@@ -18,9 +16,7 @@ import { useWorkspace } from "@/components/app-provider";
 const navigation = [
   { title: "Tổng quan", path: "/", icon: LayoutDashboard },
   { title: "Nhập liệu Excel", path: "/import", icon: FileSpreadsheet },
-  { title: "Danh sách khách hàng", path: "/customers", icon: UsersRound },
-  { title: "Nhật ký hoạt động", path: "/activity", icon: Activity },
-  { title: "Thu thập thông tin", path: "/reports", icon: ClipboardList },
+  { title: "Cập nhật khách hàng", path: "/reports", icon: ClipboardList },
   { title: "Cài đặt", path: "/settings", icon: Settings2 },
 ] as const;
 
@@ -44,12 +40,16 @@ export function AppShell({ children }: { children: ReactNode }) {
         className={`fixed inset-y-0 left-0 z-30 flex w-[248px] flex-col border-r border-sidebar-border bg-sidebar transition-transform md:sticky md:top-0 md:h-screen md:translate-x-0 ${mobileMenuOpen ? "translate-x-0" : "-translate-x-full md:translate-x-0"}`}
       >
         <div className="flex h-[76px] items-center gap-3 border-b border-sidebar-border px-5">
-          <div className="flex size-10 items-center justify-center rounded-md bg-brand text-sm font-bold text-primary-foreground">
-            VF
-          </div>
+          <img
+            src="/hunganh-agent.png"
+            alt=""
+            width={40}
+            height={40}
+            className="size-10 shrink-0 rounded-md bg-brand object-contain"
+          />
           <div className="min-w-0">
             <p className="truncate text-sm font-bold tracking-normal">AUTO APPSHEET</p>
-            <p className="mt-0.5 text-xs text-muted-foreground">VINFAST DL</p>
+            <p className="mt-0.5 text-xs text-muted-foreground">HungAnh Agent</p>
           </div>
         </div>
 
@@ -121,7 +121,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             <div className="min-w-0">
               <p className="truncate text-sm font-semibold">{activeTitle}</p>
               <p className="mt-0.5 hidden truncate text-xs text-muted-foreground sm:block">
-                VINFAST DL / AUTO APPSHEET
+                HungAnh Agent / AUTO APPSHEET
               </p>
             </div>
           </div>

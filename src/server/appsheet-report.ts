@@ -163,7 +163,11 @@ export async function readCustomerDetail(
               .filter((field) => panel.contains(field.group))
               .map(({ label, value }) => [label, value]),
           );
-          if (values["Mã KH"] === code && values["Tên khách hàng"] && values["SĐT KH"])
+          if (
+            values["Mã KH"] === code &&
+            values["Tên khách hàng"] &&
+            (values["SĐT KH"] || values["Chi nhánh"])
+          )
             result = values;
         }
         return result;
@@ -189,13 +193,20 @@ export async function saveCustomerUnchanged(
   customer: BackupCustomer,
   beforeSave: () => Promise<boolean>,
 ): Promise<BackupCustomer | undefined> {
-  const update = page
-    .getByRole("button", { name: "Cập nhật", exact: true })
-    .filter({ visible: true });
-  const save = page.getByRole("button", { name: "Lưu", exact: true }).filter({ visible: true });
+  const action = (label: string) =>
+    page
+      .getByRole("button", { name: label, exact: true })
+      .or(page.locator('button, [role="button"]').and(page.getByTitle(label, { exact: true })))
+      .filter({ visible: true });
+  const update = action("Cập nhật");
+  const save = action("Lưu");
   if ((await save.count()) !== 0) throw new Error("Đang có form AppSheet mở.");
-  await update.click({ timeout: 10_000 });
-  await save.waitFor({ state: "visible", timeout: 10_000 });
+  await update.click({ timeout: 10_000 }).catch(() => {
+    throw new Error(`Không bấm được nút Cập nhật trong chi tiết khách hàng ${customer["Mã KH"]}.`);
+  });
+  await save.waitFor({ state: "visible", timeout: 10_000 }).catch(() => {
+    throw new Error(`Không thấy nút Lưu sau khi mở form của khách hàng ${customer["Mã KH"]}.`);
+  });
   if (!(await beforeSave())) return undefined;
   await save.click({ timeout: 10_000 });
   await save.waitFor({ state: "hidden", timeout: 20_000 });

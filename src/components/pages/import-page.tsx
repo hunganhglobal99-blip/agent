@@ -4,7 +4,7 @@ import { AlertCircle, Check, FileSpreadsheet, Play, ShieldCheck, Upload } from "
 
 import { AppShell } from "@/components/app-shell";
 import { useWorkspace } from "@/components/app-provider";
-import { StatusTag } from "@/components/status-tag";
+import { CustomerPreview } from "@/components/customer-preview";
 import { Button } from "@/components/ui/button";
 import { getAutomationSkipReason } from "@/services/automation-rules";
 import { parseExcelFile, type ExcelImportResult } from "@/services/excel-service";
@@ -177,86 +177,7 @@ export function ImportPage() {
           </div>
         </section>
 
-        <section className="rounded-lg border border-border bg-card">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-5 py-4">
-            <div>
-              <h2 className="text-base font-semibold">Xem trước dữ liệu</h2>
-              <p className="mt-1 text-xs text-muted-foreground">
-                {records.length.toLocaleString("vi-VN")} dòng · kiểm tra trước khi chạy
-              </p>
-            </div>
-            {records.length > 0 && (
-              <div className="flex flex-wrap gap-2 text-xs">
-                <StatusTag status="PENDING" />
-                <StatusTag status="DUPLICATE" />
-                <StatusTag status="SKIPPED" />
-                <StatusTag status="FAILED" />
-              </div>
-            )}
-          </div>
-          {records.length ? (
-            <div className="app-scrollbar overflow-x-auto">
-              <table className="w-full min-w-[980px] text-left text-sm">
-                <thead className="bg-muted/70 text-xs text-muted-foreground">
-                  <tr>
-                    <th className="px-4 py-3 font-medium">Dòng</th>
-                    <th className="px-4 py-3 font-medium">Mã KH</th>
-                    <th className="px-4 py-3 font-medium">SĐT KH</th>
-                    <th className="px-4 py-3 font-medium">Tên khách hàng</th>
-                    <th className="px-4 py-3 font-medium">Loại xe</th>
-                    <th className="px-4 py-3 font-medium">Màu xe</th>
-                    <th className="px-4 py-3 font-medium">Trạng thái</th>
-                    <th className="px-4 py-3 font-medium">Kiểm tra</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-border">
-                  {records.slice(0, 12).map((record) => (
-                    <tr key={record.id} className="align-top">
-                      <td className="px-4 py-3 tabular-nums text-muted-foreground">
-                        {record.sourceRow}
-                      </td>
-                      <td className="px-4 py-3 font-mono text-xs">{record.customerCode || "—"}</td>
-                      <td className="px-4 py-3 font-mono text-xs">{record.phone || "—"}</td>
-                      <td
-                        className="max-w-[200px] truncate px-4 py-3 font-medium"
-                        title={record.name}
-                      >
-                        {record.name || "—"}
-                      </td>
-                      <td className="px-4 py-3">{record.vehicleType || "—"}</td>
-                      <td className="px-4 py-3">{record.color || "—"}</td>
-                      <td className="px-4 py-3">
-                        <StatusTag status={record.status} />
-                      </td>
-                      <td className="max-w-[240px] px-4 py-3 text-xs text-muted-foreground">
-                        {record.error ||
-                          (record.status === "PENDING" ? getAutomationSkipReason(record) : "") ||
-                          `${Object.keys(record.original).length} cột nguồn được giữ lại`}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-              {records.length > 12 && (
-                <p className="border-t border-border px-4 py-3 text-xs text-muted-foreground">
-                  Đang hiển thị 12 trong {records.length} dòng. Mở danh sách khách hàng để xem tất
-                  cả.
-                </p>
-              )}
-            </div>
-          ) : (
-            <div className="px-5 py-12 text-center">
-              <FileSpreadsheet
-                aria-hidden="true"
-                className="mx-auto size-7 text-muted-foreground"
-              />
-              <p className="mt-3 text-sm font-medium">Chưa có dữ liệu xem trước</p>
-              <p className="mt-1 text-xs text-muted-foreground">
-                Chọn tệp Excel để bắt đầu kiểm tra.
-              </p>
-            </div>
-          )}
-        </section>
+        <CustomerPreview records={records} />
 
         <div className="flex flex-col gap-3 rounded-lg border border-warning/25 bg-warning/5 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
           <p className="text-sm text-foreground">

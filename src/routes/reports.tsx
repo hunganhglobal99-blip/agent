@@ -5,15 +5,15 @@ import { CollectCustomerInfoPage } from "@/components/pages/collect-customer-inf
 export const Route = createFileRoute("/reports")({
   head: () => ({
     meta: [
-      { title: "Thu thập thông tin · AUTO APPSHEET" },
+      { title: "Cập nhật khách hàng · AUTO APPSHEET" },
       {
         name: "description",
-        content: "Sao lưu thông tin khách hàng từ AppSheet ra Excel.",
+        content: "Cập nhật khách hàng trong Báo cáo AppSheet.",
       },
-      { property: "og:title", content: "Thu thập thông tin · AUTO APPSHEET" },
+      { property: "og:title", content: "Cập nhật khách hàng · AUTO APPSHEET" },
       {
         property: "og:description",
-        content: "Sao lưu thông tin khách hàng từ AppSheet ra Excel.",
+        content: "Cập nhật khách hàng trong Báo cáo AppSheet.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },

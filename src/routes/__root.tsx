@@ -82,10 +82,10 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "AUTO APPSHEET · VINFAST DL" },
+      { title: "AUTO APPSHEET · HungAnh Agent" },
       { name: "description", content: "Công cụ nội bộ chuẩn hóa dữ liệu khách hàng từ Excel." },
       { name: "author", content: "Lovable" },
-      { property: "og:title", content: "AUTO APPSHEET · VINFAST DL" },
+      { property: "og:title", content: "AUTO APPSHEET · HungAnh Agent" },
       {
         property: "og:description",
         content: "Công cụ nội bộ chuẩn hóa dữ liệu khách hàng từ Excel.",
@@ -99,7 +99,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         rel: "stylesheet",
         href: appCss,
       },
-      { rel: "icon", href: "/favicon.ico", type: "image/x-icon" },
+      { rel: "icon", href: "/hunganh-agent.png", type: "image/png" },
     ],
   }),
   shellComponent: RootShell,

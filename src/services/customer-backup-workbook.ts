@@ -1,5 +1,5 @@
 import * as XLSX from "xlsx";
-import { BACKUP_COLUMNS, type CustomerBackup } from "@/types/customer-backup";
+import { BACKUP_COLUMNS, type CustomerBackup } from "../types/customer-backup";
 
 export function createCustomerBackupWorkbook(backup: CustomerBackup): XLSX.WorkBook {
   const workbook = XLSX.utils.book_new();
