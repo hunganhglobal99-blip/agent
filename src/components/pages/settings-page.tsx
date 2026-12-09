@@ -8,33 +8,36 @@ import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 
 const windowsInstallCommand = String.raw`& {
-  $ErrorActionPreference = 'Stop'
-  $d = Join-Path $env:LOCALAPPDATA ('HungAnhAgent-' + [guid]::NewGuid().ToString('N'))
-  New-Item -ItemType Directory -Path $d | Out-Null
+  $ErrorActionPreference = 'Stop';
+  $d = Join-Path $env:LOCALAPPDATA ('HungAnhAgent-' + [guid]::NewGuid().ToString('N'));
+  New-Item -ItemType Directory -Path $d | Out-Null;
   if (-not (Get-Command npm.cmd -ErrorAction SilentlyContinue)) {
-    if (-not [Environment]::Is64BitOperatingSystem) { throw 'Can Windows 64-bit.' }
-    $arch = if ($env:PROCESSOR_ARCHITECTURE -eq 'ARM64' -or $env:PROCESSOR_ARCHITEW6432 -eq 'ARM64') { 'arm64' } else { 'x64' }
-    $base = 'https://nodejs.org/download/release/latest-v22.x'
-    $manifest = (Invoke-WebRequest -UseBasicParsing "$base/SHASUMS256.txt").Content
-    $entry = [regex]::Match($manifest, "(?m)^([a-f0-9]{64})\s+(node-v22\.[0-9.]+-win-$arch\.zip)\r?$")
-    if (-not $entry.Success) { throw 'Khong tim thay ban Node.js cho may nay.' }
-    $filename = $entry.Groups[2].Value
-    $nodeZip = Join-Path $d $filename
-    Invoke-WebRequest -UseBasicParsing "$base/$filename" -OutFile $nodeZip
+    if (-not [Environment]::Is64BitOperatingSystem) { throw 'Can Windows 64-bit.' };
+    $arch = if ($env:PROCESSOR_ARCHITECTURE -eq 'ARM64' -or $env:PROCESSOR_ARCHITEW6432 -eq 'ARM64') { 'arm64' } else { 'x64' };
+    Write-Host 'Dang tai Node.js portable...';
+    $base = 'https://nodejs.org/download/release/latest-v22.x';
+    $manifest = (Invoke-WebRequest -UseBasicParsing "$base/SHASUMS256.txt").Content;
+    $entry = [regex]::Match($manifest, "(?m)^([a-f0-9]{64})\s+(node-v22\.[0-9.]+-win-$arch\.zip)\r?$");
+    if (-not $entry.Success) { throw 'Khong tim thay ban Node.js cho may nay.' };
+    $filename = $entry.Groups[2].Value;
+    $nodeZip = Join-Path $d $filename;
+    Invoke-WebRequest -UseBasicParsing "$base/$filename" -OutFile $nodeZip;
     if ((Get-FileHash -LiteralPath $nodeZip -Algorithm SHA256).Hash -ne $entry.Groups[1].Value) {
-      throw 'Khong the xac minh tep Node.js vua tai.'
-    }
-    Expand-Archive -LiteralPath $nodeZip -DestinationPath $d
-    $nodeDir = Join-Path $d ([IO.Path]::GetFileNameWithoutExtension($filename))
-    $env:Path = "$nodeDir;$env:Path"
-  }
-  $zip = Join-Path $d 'agent.zip'
-  Invoke-WebRequest -UseBasicParsing 'https://github.com/hunganhglobal99-blip/agent/archive/refs/heads/main.zip' -OutFile $zip
-  Expand-Archive -LiteralPath $zip -DestinationPath $d
-  Set-Location (Join-Path $d 'agent-main')
-  npm.cmd install
-  if ($LASTEXITCODE -eq 0) { npm.cmd run dev }
-}`;
+      throw 'Khong the xac minh tep Node.js vua tai.';
+    };
+    Expand-Archive -LiteralPath $nodeZip -DestinationPath $d;
+    $nodeDir = Join-Path $d ([IO.Path]::GetFileNameWithoutExtension($filename));
+    $env:Path = "$nodeDir;$env:Path";
+  };
+  Write-Host 'Dang tai HungAnh Agent...';
+  $zip = Join-Path $d 'agent.zip';
+  Invoke-WebRequest -UseBasicParsing 'https://github.com/hunganhglobal99-blip/agent/archive/refs/heads/main.zip' -OutFile $zip;
+  Expand-Archive -LiteralPath $zip -DestinationPath $d;
+  Set-Location (Join-Path $d 'agent-main');
+  Write-Host 'Dang cai thu vien...';
+  npm.cmd install;
+  if ($LASTEXITCODE -eq 0) { npm.cmd run dev };
+}`.replace(/\s*\n\s*/g, " ");
 
 const numberSettings = [
   { key: "websiteWaitSeconds", label: "Thời gian chờ website", suffix: "giây", min: 5, max: 180 },
