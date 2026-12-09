@@ -34,9 +34,14 @@ const windowsInstallCommand = String.raw`& {
   Invoke-WebRequest -UseBasicParsing 'https://github.com/hunganhglobal99-blip/agent/archive/refs/heads/main.zip' -OutFile $zip;
   Expand-Archive -LiteralPath $zip -DestinationPath $d;
   Set-Location (Join-Path $d 'agent-main');
-  Write-Host 'Dang cai thu vien...';
-  npm.cmd install;
-  if ($LASTEXITCODE -eq 0) { npm.cmd run dev -- --host 127.0.0.1 --open /settings };
+  Write-Host 'Dang tai Bun...';
+  $bunDir = Join-Path $d 'bun';
+  npm.cmd install --global --prefix $bunDir bun;
+  if ($LASTEXITCODE -ne 0) { throw 'Khong cai duoc Bun.' };
+  Write-Host 'Dang cai thu vien theo bun.lock...';
+  & (Join-Path $bunDir 'bun.cmd') install --frozen-lockfile;
+  if ($LASTEXITCODE -ne 0) { throw 'Khong cai duoc thu vien HungAnh Agent.' };
+  npm.cmd run dev -- --host 127.0.0.1 --open /settings;
 }`.replace(/\s*\n\s*/g, " ");
 
 const numberSettings = [
