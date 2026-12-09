@@ -36,7 +36,7 @@ const windowsInstallCommand = String.raw`& {
   Set-Location (Join-Path $d 'agent-main');
   Write-Host 'Dang cai thu vien...';
   npm.cmd install;
-  if ($LASTEXITCODE -eq 0) { npm.cmd run dev };
+  if ($LASTEXITCODE -eq 0) { npm.cmd run dev -- --host 127.0.0.1 --open /settings };
 }`.replace(/\s*\n\s*/g, " ");
 
 const numberSettings = [
@@ -120,7 +120,11 @@ export function SettingsPage() {
             </Button>
           </div>
           <p className="px-5 pb-4 text-sm text-muted-foreground md:px-6">
-            Đăng nhập trong cửa sổ Chrome vừa mở, sau đó thoát Chrome và bấm Chạy trên Tổng quan.
+            {!chromeStatus.available
+              ? "Chạy lệnh PowerShell rồi dùng tab Cài đặt trên máy này mà lệnh tự mở để đăng nhập Chrome."
+              : !settings.targetUrl.trim()
+                ? "Dán link AppSheet vào ô Website mục tiêu để bật nút Đăng nhập bằng Chrome."
+                : "Đăng nhập trong cửa sổ Chrome vừa mở, sau đó thoát Chrome và bấm Chạy trên Tổng quan."}
           </p>
           {copyState !== "idle" && (
             <div className="space-y-2 px-5 pb-4 text-sm text-muted-foreground md:px-6">
