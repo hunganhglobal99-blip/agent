@@ -1,4 +1,4 @@
-import { Chrome, Save, Settings2 } from "lucide-react";
+import { Chrome, Save, Settings2, Terminal } from "lucide-react";
 import { useState } from "react";
 
 import { AppShell } from "@/components/app-shell";
@@ -6,6 +6,8 @@ import { useWorkspace } from "@/components/app-provider";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
+
+const windowsInstallCommand = String.raw`& { $ErrorActionPreference = 'Stop'; if (-not (Get-Command npm.cmd -ErrorAction SilentlyContinue)) { throw 'Cai Node.js 22.12 tro len, mo lai PowerShell, roi chay lai lenh.' }; $d = Join-Path $env:LOCALAPPDATA ('HungAnhAgent-' + [guid]::NewGuid().ToString('N')); New-Item -ItemType Directory -Path $d | Out-Null; $zip = Join-Path $d 'agent.zip'; Invoke-WebRequest -UseBasicParsing -Uri 'https://github.com/hunganhglobal99-blip/agent/archive/refs/heads/main.zip' -OutFile $zip; Expand-Archive -LiteralPath $zip -DestinationPath $d; Set-Location (Join-Path $d 'agent-main'); npm.cmd install; if ($LASTEXITCODE -eq 0) { npm.cmd run dev } }`;
 
 const numberSettings = [
   { key: "websiteWaitSeconds", label: "Thời gian chờ website", suffix: "giây", min: 5, max: 180 },
@@ -15,7 +17,7 @@ const numberSettings = [
 ] as const;
 
 export function SettingsPage() {
-  const [checkingSession, setCheckingSession] = useState(false);
+  const [copyState, setCopyState] = useState<"idle" | "copied" | "manual">("idle");
   const {
     settings,
     updateSettings,
@@ -25,12 +27,18 @@ export function SettingsPage() {
     chromeActionError,
     chromeActionMessage,
     openChrome,
-    checkChrome,
     disconnectChrome,
   } = useWorkspace();
-  const chromeFeedback = checkingSession
-    ? "Đang kiểm tra kết nối và quyền truy cập AppSheet…"
-    : chromeActionError || chromeActionMessage || chromeStatusError;
+  const chromeFeedback = chromeActionError || chromeActionMessage || chromeStatusError;
+
+  async function copyPowerShellCommand() {
+    try {
+      await navigator.clipboard.writeText(windowsInstallCommand);
+      setCopyState("copied");
+    } catch {
+      setCopyState("manual");
+    }
+  }
 
   return (
     <AppShell>
@@ -69,19 +77,9 @@ export function SettingsPage() {
               <Chrome aria-hidden="true" />
               Đăng nhập bằng Chrome
             </Button>
-            <Button
-              disabled={chromeBusy || checkingSession}
-              onClick={async () => {
-                setCheckingSession(true);
-                try {
-                  await checkChrome();
-                } finally {
-                  setCheckingSession(false);
-                }
-              }}
-              variant="outline"
-            >
-              {checkingSession ? "Đang kiểm tra phiên AppSheet…" : "Kiểm tra phiên AppSheet"}
+            <Button onClick={() => void copyPowerShellCommand()} variant="outline">
+              <Terminal aria-hidden="true" />
+              Sao chép lệnh PowerShell
             </Button>
             <Button
               disabled={!chromeStatus.connected || chromeBusy}
@@ -94,12 +92,28 @@ export function SettingsPage() {
           <p className="px-5 pb-4 text-sm text-muted-foreground md:px-6">
             Đăng nhập trong cửa sổ Chrome vừa mở, sau đó thoát Chrome và bấm Chạy trên Tổng quan.
           </p>
+          {copyState !== "idle" && (
+            <div className="space-y-2 px-5 pb-4 text-sm text-muted-foreground md:px-6">
+              <p role="status">
+                {copyState === "copied"
+                  ? "Đã sao chép. Dán lệnh vào PowerShell trên máy Windows."
+                  : "Sao chép lệnh bên dưới rồi dán vào PowerShell trên máy Windows."}
+              </p>
+              {copyState === "manual" && (
+                <Input
+                  aria-label="Lệnh cài và chạy HungAnh Agent bằng PowerShell"
+                  readOnly
+                  value={windowsInstallCommand}
+                  onFocus={(event) => event.currentTarget.select()}
+                />
+              )}
+            </div>
+          )}
           {chromeFeedback && (
             <div
               className="border-t border-border px-5 py-3 text-sm text-muted-foreground md:px-6"
               role={
-                !checkingSession &&
-                (chromeActionError || (!chromeActionMessage && chromeStatusError))
+                chromeActionError || (!chromeActionMessage && chromeStatusError)
                   ? "alert"
                   : "status"
               }
